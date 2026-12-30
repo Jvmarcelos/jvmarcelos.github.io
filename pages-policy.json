@@ -1,0 +1,35 @@
+{
+  "slugs": [
+    "demonstracao-01",
+    "demonstracao-02",
+    "demonstracao-03",
+    "demonstracao-04",
+    "demonstracao-05",
+    "demonstracao-06",
+    "demonstracao-07",
+    "demonstracao-08",
+    "demonstracao-09",
+    "demonstracao-10",
+    "demonstracao-11",
+    "demonstracao-12",
+    "demonstracao-13",
+    "demonstracao-14",
+    "demonstracao-15",
+    "demonstracao-16",
+    "demonstracao-17",
+    "demonstracao-18"
+  ],
+  "syntheticPreview": true,
+  "media": [
+    "/projetos/quickstart/marketing-hd/pt/QuickSTART-v1.5.0-01-Visao-Geral-pt-BR.webp",
+    "/projetos/quickstart/marketing-hd/pt/QuickSTART-v1.5.0-02-Componentes-na-Pratica-pt-BR.webp",
+    "/projetos/quickstart/marketing-hd/pt/QuickSTART-v1.5.0-03-Menus-Verticais-pt-BR.webp",
+    "/projetos/quickstart/marketing-hd/pt/QuickSTART-v1.5.0-04-Menus-Horizontais-pt-BR.webp",
+    "/projetos/quickstart/marketing-hd/pt/QuickSTART-v1.5.0-05-Ferramentas-pt-BR.webp",
+    "/projetos/quickstart/marketing-hd/en/QuickSTART-v1.5.0-01-Overview-en-US.webp",
+    "/projetos/quickstart/marketing-hd/en/QuickSTART-v1.5.0-02-Components-in-Action-en-US.webp",
+    "/projetos/quickstart/marketing-hd/en/QuickSTART-v1.5.0-03-Vertical-Menus-en-US.webp",
+    "/projetos/quickstart/marketing-hd/en/QuickSTART-v1.5.0-04-Horizontal-Menus-en-US.webp",
+    "/projetos/quickstart/marketing-hd/en/QuickSTART-v1.5.0-05-Tools-en-US.webp"
+  ]
+}

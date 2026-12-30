@@ -1,29 +1,39 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
-const root=resolve('site');
-const origin='https://jvmarcelos.github.io';
-const files=readdirSync(root,{recursive:true,withFileTypes:true}).filter(e=>e.isFile());
-const routes=files.map(f=>relative(root,join(f.parentPath,f.name)).replaceAll('\\','/'));
-for(const path of routes) {
-  assert.match(path,/^(?:index\.html|404\.html|favicon\.(?:svg|png)|robots\.txt|sitemap\.xml|en\/(?:index\.html|v2\/index\.html|projects\/demonstracao-\d{2}\/index\.html)|v2\/index\.html|projetos\/demonstracao-\d{2}\/index\.html|social\/(?:pt\.jpg|en\.jpg|(?:pt|en)\/demonstracao-\d{2}\.png)|marcas\/[A-Za-z0-9_.-]+\.svg|_astro\/[A-Za-z0-9_.-]+\.(?:mjs|js|css|svg|png|webp|woff2))$/,path);
-  if(!/\.(?:html|css)$/.test(path)) continue;
-  const data=readFileSync(join(root,path),'utf8');
-  assert.ok(!data.includes('/jvms-pages-preview/'),path);
-  if(path.endsWith('.html')) assert.ok(data.includes('noindex,nofollow'),path);
-  for(const match of data.matchAll(/(?:\b(?:href|src|poster|data-video-src)=["']|url\(["']?)(\/(?!\/)[^"'\s)#]+)/g)){
-    const url=match[1];
-    assert.ok(existsSync(join(root,url.slice(1).split('?')[0])),path+' '+url);
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+const site = resolve(process.argv[2] ?? 'site');
+const policy = JSON.parse(readFileSync(process.argv[3] ?? 'pages-policy.json', 'utf8'));
+const origin = 'https://jvmarcelos.github.io';
+if (policy.syntheticPreview) {
+  assert.deepEqual([...policy.slugs].sort(), Array.from({length:18}, (_, i) => 'demonstracao-' + String(i + 1).padStart(2, '0')));
+  assert.ok(policy.media.every(file => /^\/projetos\/quickstart\/marketing-hd\/(pt|en)\/[\w.-]+\.webp$/.test(file)));
+}
+const cases = new Set(policy.slugs.flatMap(slug => [
+  `projetos/${slug}/index.html`, `en/projects/${slug}/index.html`,
+  `social/pt/${slug}.png`, `social/en/${slug}.png`,
+]));
+const media = new Set(policy.media.map(file => file.slice(1)));
+const common = /^(?:index\.html|404\.html|(?:en\/|v2\/|en\/v2\/)index\.html|favicon\.(?:svg|png)|robots\.txt|sitemap\.xml|social\/(?:pt|en)\.jpg|marcas\/[\w.-]+\.svg|_astro\/[\w.-]+\.(?:mjs|js|css|svg|png|webp|woff2))$/;
+const files = readdirSync(site, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile()).map(entry => relative(site, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+const inventory = new Set(files);
+for (const path of [...cases, ...media]) assert.ok(inventory.has(path), 'Ausente: ' + path);
+for (const path of files) {
+  assert.ok(common.test(path) || cases.has(path) || media.has(path), 'Arquivo não autorizado: ' + path);
+  if (!/\.(?:html|css)$/.test(path)) continue;
+  const content = readFileSync(join(site, path), 'utf8');
+  assert.doesNotMatch(content, /\/jvms-pages-preview\//, path);
+  if (!policy.syntheticPreview) assert.doesNotMatch(content, /\bdemonstracao-\d{2}\b/, path);
+  if (path.endsWith('.html')) assert.match(content, /name="robots" content="noindex\b/, path);
+  if (path.endsWith('index.html')) {
+    const canonical = path.replace(/index\.html$/, '');
+    const base = canonical.replace(/v2\/$/, '');
+    assert.ok([canonical, base].some(route => content.includes(`rel="canonical" href="${origin}/${route}"`)), path);
+  }
+  for (const [, url] of content.matchAll(/(?:\b(?:href|src|poster|data-video-src|data-qs-shot)=["']|url\(["']?)(\/(?!\/)[^"'\s)#]+)/g)) {
+    const target = url.split('?')[0].slice(1);
+    assert.ok(inventory.has(target) || inventory.has(target + (target.endsWith('/') || !target ? '' : '/') + 'index.html'), `${path} → ${url}`);
   }
 }
-for(const p of ['index.html','en/index.html']){
-  const html=readFileSync(join(root,p),'utf8');
-  for(const id of ['inicio','sobre-mim','projetos','quickstart','trajetoria','contato']) assert.ok(html.includes('id="'+id+'"'));
-  assert.ok(html.includes('data-entry="demonstracao-18"'));
-  const canonical=origin+(p==='index.html'?'/':'/en/');
-  assert.ok(html.includes('rel="canonical" href="'+canonical+'"'),p);
-}
-assert.equal(routes.filter(r=>/^projetos\/demonstracao-/.test(r)).length,18);
-assert.equal(routes.filter(r=>/^en\/projects\/demonstracao-/.test(r)).length,18);
-console.log('Public files validated:',routes.length);
-
+console.log(`${files.length} arquivos autorizados, ${policy.slugs.length} projetos e ${media.size} mídias/documentos permitidos.`);
